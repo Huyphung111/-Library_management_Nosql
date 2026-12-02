@@ -579,6 +579,47 @@ body {
   color: var(--lib-muted);
   pointer-events: none;
 }
+/* Phân trang danh sách (trang Sách của thủ thư): cùng kiểu với phân trang trang khách */
+.list-pager {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 10px 20px;
+  margin-top: 24px;
+}
+.list-pager-buttons { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px; }
+.list-pager-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 34px;
+  height: 34px;
+  padding: 0 8px;
+  border: 1px solid var(--lib-primary);
+  border-radius: 6px;
+  background: #fff;
+  color: var(--lib-primary);
+  font-size: 0.88rem;
+  line-height: 1;
+  text-decoration: none;
+  transition: background 0.15s, color 0.15s;
+}
+.list-pager-btn:hover:not(.active) { background: #eef2f8; color: var(--lib-primary); }
+.list-pager-btn.active { background: var(--lib-primary); color: #fff; font-weight: 600; cursor: default; }
+.list-pager-gap { padding: 0 2px; color: var(--lib-muted); }
+.list-pager-jump { display: flex; align-items: center; margin: 0; }
+.list-pager-jump input {
+  width: 56px;
+  height: 34px;
+  padding: 0 6px;
+  border: 1px solid var(--lib-border);
+  border-radius: 6px;
+  text-align: center;
+  font-size: 0.88rem;
+}
+.list-pager-jump input:focus { outline: none; border-color: var(--lib-primary); box-shadow: 0 0 0 3px rgba(30, 58, 95, 0.15); }
+
 .rules-hint { font-size: 0.82rem; color: var(--lib-muted); }
 .sub-txt { font-size: 0.78rem; color: var(--lib-muted); }
 

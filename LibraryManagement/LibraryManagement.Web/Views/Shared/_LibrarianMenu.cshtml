@@ -21,16 +21,11 @@
     var onReturn = string.Equals(currentController, "Loans", StringComparison.OrdinalIgnoreCase)
         && string.Equals(currentAction, "Return", StringComparison.OrdinalIgnoreCase);
 
-    // Trang tra cứu (UC11, SearchController) không còn nhóm riêng: tab Phiếu mượn thuộc "Mượn trả",
-    // tab Sách / Độc giả tô sáng mục Sách / Độc giả trong "Danh mục" (các trang đó đã có ô tìm kiếm riêng).
-    var onSearch = InGroup("Search");
-    var searchType = string.IsNullOrEmpty(currentType) ? "book" : currentType.ToLowerInvariant();   // SearchController mặc định "book"
-    var searchLoan = onSearch && searchType == "loan";
-    var searchReader = onSearch && searchType == "reader";
-    var searchBook = onSearch && !searchLoan && !searchReader;
+    // Trang tra cứu (UC11, SearchController) giờ chỉ tra cứu phiếu mượn, thuộc nhóm "Mượn trả"
+    var searchLoan = InGroup("Search");
 
     var openLoans = InGroup("Loans", "Renewals", "Reservations") || searchLoan;
-    var openCatalog = InGroup("Books", "Categories", "Readers") || searchBook || searchReader;
+    var openCatalog = InGroup("Books", "Categories", "Readers");
     var openReports = InGroup("Reports");
 
     // Nút tiêu đề nhóm: icon + tên + mũi tên, bấm để xổ / thu danh sách bên dưới
@@ -63,20 +58,20 @@
         <a class="nav-link @Active("Reservations")" asp-controller="Reservations" asp-action="Index">
             <i class="bi bi-bookmark-star"></i> Đặt trước
         </a>
-        <a class="nav-link @(searchLoan ? "active" : "")" asp-controller="Search" asp-action="Index" asp-route-type="loan">
+        <a class="nav-link @(searchLoan ? "active" : "")" asp-controller="Search" asp-action="Index">
             <i class="bi bi-receipt"></i> Tra cứu phiếu mượn
         </a>
     </div>
 
     @{ GroupToggle("nav-catalog", "bi-collection", "Danh mục", openCatalog); }
     <div class="collapse nav-group @(openCatalog ? "show" : "")" id="nav-catalog">
-        <a class="nav-link @(searchBook ? "active" : Active("Books"))" asp-controller="Books" asp-action="Index">
+        <a class="nav-link @Active("Books")" asp-controller="Books" asp-action="Index">
             <i class="bi bi-book"></i> Sách
         </a>
         <a class="nav-link @Active("Categories")" asp-controller="Categories" asp-action="Index">
             <i class="bi bi-tags"></i> Thể loại
         </a>
-        <a class="nav-link @(searchReader ? "active" : Active("Readers"))" asp-controller="Readers" asp-action="Index">
+        <a class="nav-link @Active("Readers")" asp-controller="Readers" asp-action="Index">
             <i class="bi bi-people"></i> Độc giả
         </a>
     </div>

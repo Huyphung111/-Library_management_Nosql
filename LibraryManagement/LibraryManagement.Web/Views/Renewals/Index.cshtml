@@ -4,8 +4,11 @@
 <div class="content-card">
     <h2><i class="bi bi-shop"></i> Gia hạn tại quầy</h2>
     <form method="get" asp-action="Index" class="toolbar mb-0">
-        <input asp-for="LoanCode" class="form-control" placeholder="Nhập mã phiếu, ví dụ PM000001" />
-        <button type="submit" class="btn btn-primary"><i class="bi bi-search"></i> Kiểm tra</button>
+        @* Kính lúp nằm trong ô nhập, nhấn Enter để kiểm tra *@
+        <div class="search-box">
+            <input asp-for="LoanCode" placeholder="Nhập mã phiếu, ví dụ PM000001 rồi nhấn Enter" autocomplete="off" />
+            <i class="bi bi-search"></i>
+        </div>
     </form>
 
     @if (!string.IsNullOrEmpty(Model.CounterNotice))

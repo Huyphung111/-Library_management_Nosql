@@ -28,7 +28,13 @@ public class ReaderIndexVM
     /// <summary>"" (tất cả), "active", "locked", "expired".</summary>
     public string? Status { get; set; }
 
+    /// <summary>Độc giả của trang đang xem.</summary>
     public List<ReaderListVM> Items { get; set; } = new();
+
+    /// <summary>Tổng số độc giả khớp bộ lọc (tất cả các trang).</summary>
+    public int TotalCount { get; set; }
+
+    public LibraryManagement.Web.ViewModels.Shared.PagerVM Pager { get; set; } = new();
 }
 
 // UC06: form thêm / sửa độc giả (bước 4, 3a). Kiểm tra trùng CCCD nằm trong ReaderService.

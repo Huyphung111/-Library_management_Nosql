@@ -11,15 +11,12 @@
 }
 
 <div class="content-card">
-    @* Thanh tìm kiếm & lọc thể loại: 1 hàng ngang, nút tìm kiếm gắn liền với ô nhập *@
+    @* Thanh tìm kiếm & lọc thể loại: 1 hàng ngang, kính lúp nằm trong ô nhập, nhấn Enter để tìm *@
     <form method="get" class="row g-2 align-items-center mb-3">
         <div class="col-md-6 col-lg-5">
-            <div class="input-group">
-                <span class="input-group-text bg-white"><i class="bi bi-search"></i></span>
-                <input type="text" name="search" value="@ViewBag.Search" class="form-control" placeholder="Tìm theo tên sách hoặc tác giả..." />
-                <button type="submit" class="btn btn-primary">
-                    Tìm kiếm
-                </button>
+            <div class="search-box" style="max-width: none;">
+                <input type="text" name="search" value="@ViewBag.Search" placeholder="Tìm theo tên sách hoặc tác giả..." autocomplete="off" />
+                <i class="bi bi-search"></i>
             </div>
         </div>
 
@@ -118,6 +115,8 @@
                 </tbody>
             </table>
         </div>
+
+        <partial name="_Pager" model="ViewBag.Pager" />
     }
 </div>
 

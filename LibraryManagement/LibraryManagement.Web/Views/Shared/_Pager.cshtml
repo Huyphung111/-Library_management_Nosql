@@ -1,0 +1,56 @@
+@* Thanh phân trang dùng chung: « / số trang (đầu, cuối, ±2 quanh trang hiện tại, chỗ lược hiện …) / », ô nhập số trang.
+   Luôn hiện (kể cả khi chỉ có 1 trang) để các trang danh mục trông thống nhất. Chuyển trang vẫn giữ bộ lọc trong Model.Query. *@
+@model LibraryManagement.Web.ViewModels.Shared.PagerVM
+@using Microsoft.AspNetCore.WebUtilities
+@{
+    string PageUrl(int page)
+    {
+        var query = Model.Query
+            .Where(kv => !string.IsNullOrEmpty(kv.Value))
+            .ToDictionary(kv => kv.Key, kv => kv.Value);
+        if (page > 1) query["page"] = page.ToString();
+        return QueryHelpers.AddQueryString(Context.Request.PathBase + Context.Request.Path, query);
+    }
+}
+
+@if (Model.TotalPages >= 1)
+{
+    <nav class="list-pager" aria-label="Phân trang">
+        <div class="list-pager-buttons">
+            @if (Model.Page > 1)
+            {
+                <a class="list-pager-btn" href="@PageUrl(Model.Page - 1)" aria-label="Trang trước">&laquo;</a>
+            }
+            @{ var last = 0; }
+            @for (var p = 1; p <= Model.TotalPages; p++)
+            {
+                if (p != 1 && p != Model.TotalPages && Math.Abs(p - Model.Page) > 2) { continue; }
+                if (p - last > 1)
+                {
+                    <span class="list-pager-gap">…</span>
+                }
+                if (p == Model.Page)
+                {
+                    <span class="list-pager-btn active" aria-current="page">@p</span>
+                }
+                else
+                {
+                    <a class="list-pager-btn" href="@PageUrl(p)" aria-label="Trang @p">@p</a>
+                }
+                last = p;
+            }
+            @if (Model.Page < Model.TotalPages)
+            {
+                <a class="list-pager-btn" href="@PageUrl(Model.Page + 1)" aria-label="Trang sau">&raquo;</a>
+            }
+        </div>
+        <form method="get" class="list-pager-jump">
+            @foreach (var kv in Model.Query.Where(kv => !string.IsNullOrEmpty(kv.Value)))
+            {
+                <input type="hidden" name="@kv.Key" value="@kv.Value" />
+            }
+            <input type="number" name="page" min="1" max="@Model.TotalPages" step="1" value="@Model.Page"
+                   aria-label="Nhập số trang rồi nhấn Enter" title="Nhập số trang rồi nhấn Enter" />
+        </form>
+    </nav>
+}

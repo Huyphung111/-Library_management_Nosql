@@ -7,14 +7,17 @@
 
 <div class="content-card">
     <form method="get" class="toolbar">
-        <input type="text" name="keyword" value="@Model.Keyword" class="form-control" placeholder="Mã thẻ, họ tên hoặc số điện thoại" />
+        @* Kính lúp nằm trong ô nhập, nhấn Enter để tìm *@
+        <div class="search-box">
+            <input type="text" name="keyword" value="@Model.Keyword" placeholder="Mã thẻ, họ tên hoặc số điện thoại" autocomplete="off" />
+            <i class="bi bi-search"></i>
+        </div>
         <select name="status" class="form-select" onchange="this.form.submit()">
             <option value="" selected="@string.IsNullOrEmpty(Model.Status)">Tất cả trạng thái</option>
             <option value="active" selected="@(Model.Status == "active")">Hoạt động</option>
             <option value="locked" selected="@(Model.Status == "locked")">Bị khóa</option>
             <option value="expired" selected="@(Model.Status == "expired")">Hết hạn</option>
         </select>
-        <button type="submit" class="btn btn-primary"><i class="bi bi-search"></i> Tìm</button>
         @if (!string.IsNullOrEmpty(Model.Keyword) || !string.IsNullOrEmpty(Model.Status))
         {
             <a asp-action="Index" class="btn btn-outline-secondary"><i class="bi bi-x-lg"></i> Xóa lọc</a>
@@ -30,7 +33,7 @@
     }
     else
     {
-        <p class="result-info">@Model.Items.Count độc giả</p>
+        <p class="result-info">@Model.TotalCount độc giả</p>
         <div class="table-responsive">
             <table class="table table-hover align-middle">
                 <thead>
@@ -61,5 +64,7 @@
                 </tbody>
             </table>
         </div>
+
+        <partial name="_Pager" model="Model.Pager" />
     }
 </div>

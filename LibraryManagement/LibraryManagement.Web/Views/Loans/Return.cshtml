@@ -3,9 +3,23 @@
 
 <div class="content-card">
     <form method="get" asp-action="Return" class="toolbar mb-0">
-        <input asp-for="Keyword" class="form-control" placeholder="Mã thẻ (DG...) hoặc mã phiếu (PM...)" autofocus />
-        <button type="submit" class="btn btn-primary"><i class="bi bi-search"></i> Tìm</button>
+        @* Kính lúp nằm trong ô nhập, nhấn Enter để tìm *@
+        <div class="search-box">
+            <input asp-for="Keyword" placeholder="Mã thẻ (DG...) hoặc mã phiếu (PM...)" autocomplete="off" autofocus />
+            <i class="bi bi-search"></i>
+        </div>
+        @if (!string.IsNullOrWhiteSpace(Model.Keyword))
+        {
+            <a asp-action="Return" class="btn btn-outline-secondary"><i class="bi bi-x-lg"></i> Xem tất cả phiếu</a>
+        }
     </form>
+    @if (Model.TotalCount > 0)
+    {
+        <p class="result-info mt-2 mb-0">
+            @(string.IsNullOrWhiteSpace(Model.Keyword) ? "Tất cả" : "Tìm thấy") <strong>@Model.TotalCount</strong> phiếu đang mượn,
+            hạn trả sớm nhất xếp trước
+        </p>
+    }
 </div>
 
 @if (!string.IsNullOrEmpty(Model.Notice))
@@ -94,6 +108,13 @@
             <button type="submit" class="btn btn-primary"><i class="bi bi-journal-arrow-down"></i> Xác nhận nhận trả</button>
         </div>
     </form>
+}
+
+@if (Model.Loans.Count > 0)
+{
+    <div class="mb-4">
+        <partial name="_Pager" model="Model.Pager" />
+    </div>
 }
 
 @section Scripts {

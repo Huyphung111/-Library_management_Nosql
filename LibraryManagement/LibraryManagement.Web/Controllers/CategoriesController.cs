@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using LibraryManagement.Web.Models;
 using LibraryManagement.Web.Services;
 using LibraryManagement.Web.ViewModels.Categories;
+using LibraryManagement.Web.ViewModels.Shared;
 
 namespace LibraryManagement.Web.Controllers;
 
@@ -19,14 +20,21 @@ public class CategoriesController : Controller
         _categoryService = categoryService;
     }
 
-    // GET: /Categories
+    // Số thể loại mỗi trang
+    private const int PageSize = 5;
+
+    // Hiển thị danh sách thể loại (có phân trang).
+    // GET: /Categories?page=2
     [HttpGet]
-    public async Task<IActionResult> Index()
+    public async Task<IActionResult> Index(int page = 1)
     {
         var list = await _categoryService.GetAllWithBookCountAsync();
-        return View(list);
+        var items = PagerVM.Paginate(list, page, PageSize, out var pager);
+        ViewBag.Pager = pager;
+        return View(items);
     }
 
+    // Mở form thêm thể loại.
     // GET: /Categories/Create
     [HttpGet]
     public IActionResult Create()
@@ -34,6 +42,7 @@ public class CategoriesController : Controller
         return View(new CategoryFormVM());
     }
 
+    // Xử lý thêm thể loại.
     // POST: /Categories/Create
     [HttpPost]
     [ValidateAntiForgeryToken]
@@ -53,6 +62,7 @@ public class CategoriesController : Controller
         return RedirectToAction(nameof(Index));
     }
 
+    // Mở form sửa thể loại.
     // GET: /Categories/Edit/{id}
     [HttpGet]
     public async Task<IActionResult> Edit(string id)
@@ -73,6 +83,7 @@ public class CategoriesController : Controller
         return View(vm);
     }
 
+    // Lưu thông tin thể loại đã sửa.
     // POST: /Categories/Edit/{id}
     [HttpPost]
     [ValidateAntiForgeryToken]
@@ -92,6 +103,7 @@ public class CategoriesController : Controller
         return RedirectToAction(nameof(Index));
     }
 
+    // Xử lý xóa thể loại.
     // POST: /Categories/Delete/{id}
     [HttpPost]
     [ValidateAntiForgeryToken]

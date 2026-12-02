@@ -139,7 +139,13 @@ public class ReturnSearchVM
     [Display(Name = "Mã thẻ hoặc mã phiếu")]
     public string? Keyword { get; set; }
 
+    /// <summary>Phiếu của trang đang xem.</summary>
     public List<ReturnLoanVM> Loans { get; set; } = new();
+
+    /// <summary>Tổng số phiếu đang mượn tìm được (tất cả các trang).</summary>
+    public int TotalCount { get; set; }
+
+    public LibraryManagement.Web.ViewModels.Shared.PagerVM Pager { get; set; } = new();
     public long FinePerDay { get; set; }
 
     /// <summary>Thông báo khi không có gì để trả (bước 3a).</summary>

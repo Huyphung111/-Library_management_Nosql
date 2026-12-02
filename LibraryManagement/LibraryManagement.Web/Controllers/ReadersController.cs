@@ -5,6 +5,7 @@ using LibraryManagement.Web.Models;
 using LibraryManagement.Web.Options;
 using LibraryManagement.Web.Services;
 using LibraryManagement.Web.ViewModels.Readers;
+using LibraryManagement.Web.ViewModels.Shared;
 
 namespace LibraryManagement.Web.Controllers;
 
@@ -21,21 +22,30 @@ public class ReadersController : Controller
         _rules = rules.Value;
     }
 
-    // UC06 bước 2
+    // Số độc giả mỗi trang
+    private const int PageSize = 5;
+
+    // Hiển thị danh sách độc giả (có phân trang).
+    // UC06 bước 2: Hiển thị danh sách độc giả theo từ khóa và trạng thái thẻ.
     [HttpGet]
-    public async Task<IActionResult> Index(string? keyword, string? status)
+    public async Task<IActionResult> Index(string? keyword, string? status, int page = 1)
     {
         ViewData["Title"] = "Quản lý độc giả";
+        var all = await _readers.GetListAsync(keyword, status);
         var vm = new ReaderIndexVM
         {
             Keyword = keyword,
             Status = status,
-            Items = await _readers.GetListAsync(keyword, status)
+            TotalCount = all.Count,
+            Items = PagerVM.Paginate(all, page, PageSize, out var pager,
+                new() { ["keyword"] = keyword, ["status"] = status })
         };
+        vm.Pager = pager;
         return View(vm);
     }
 
-    // UC06: chi tiết, nơi đặt các thao tác khóa, mở khóa, gia hạn thẻ, đặt lại mật khẩu. UC11 cũng mở trang này.
+    // Hiển thị chi tiết độc giả.
+    // UC06, UC11: Hiển thị hồ sơ, phiếu mượn và các thao tác quản lý thẻ của độc giả.
     [HttpGet]
     public async Task<IActionResult> Details(string id)
     {
@@ -53,7 +63,8 @@ public class ReadersController : Controller
         return View(vm);
     }
 
-    // UC06 bước 3–4
+    // Mở form thêm độc giả.
+    // UC06 bước 3–4: Mở form trống để thêm độc giả.
     [HttpGet]
     public IActionResult Create()
     {
@@ -61,7 +72,8 @@ public class ReadersController : Controller
         return View(new ReaderFormVM());
     }
 
-    // UC06 bước 5–8
+    // Xử lý thêm độc giả.
+    // UC06 bước 5–8: Kiểm tra form, gọi Service tạo hồ sơ và mở trang chi tiết tài khoản vừa cấp.
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Create(ReaderFormVM model)
@@ -82,7 +94,8 @@ public class ReadersController : Controller
         return RedirectToAction(nameof(Details), new { id = result.Data.Id });
     }
 
-    // UC06 bước 3a
+    // Mở form sửa hồ sơ độc giả.
+    // UC06 bước 3a: Tải hồ sơ hiện tại vào form sửa.
     [HttpGet]
     public async Task<IActionResult> Edit(string id)
     {
@@ -107,7 +120,8 @@ public class ReadersController : Controller
         });
     }
 
-    // UC06 bước 3a
+    // Lưu thông tin độc giả đã sửa.
+    // UC06 bước 3a: Kiểm tra form, lưu thông tin đã sửa và quay về trang chi tiết.
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Edit(string id, ReaderFormVM model)
@@ -128,27 +142,33 @@ public class ReadersController : Controller
         return RedirectToAction(nameof(Details), new { id });
     }
 
-    // UC06 bước 3b
+    // Xử lý khóa thẻ độc giả.
+    // UC06 bước 3b: Gửi yêu cầu khóa thẻ kèm lý do sang Service.
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Lock(string id, string? lockReason) =>
         Done(await _readers.LockAsync(id, lockReason), id);
 
-    // UC06 bước 3c
+    // Xử lý mở khóa thẻ độc giả.
+    // UC06 bước 3c: Gửi yêu cầu mở khóa thẻ sang Service.
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Unlock(string id) => Done(await _readers.UnlockAsync(id), id);
 
-    // UC06 bước 3d
+    // Xử lý gia hạn thẻ độc giả.
+    // UC06 bước 3d: Gửi yêu cầu gia hạn thẻ sang Service.
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> ExtendCard(string id) => Done(await _readers.ExtendCardAsync(id), id);
 
-    // UC06 bước 3e
+    // Xử lý đặt lại mật khẩu độc giả.
+    // UC06 bước 3e: Gửi yêu cầu đặt lại mật khẩu về mặc định sang Service.
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> ResetPassword(string id) => Done(await _readers.ResetPasswordAsync(id), id);
 
+    // Báo kết quả và về trang chi tiết độc giả.
+    // Lưu thông báo kết quả để hiển thị khi quay về trang chi tiết độc giả.
     private IActionResult Done(ServiceResult result, string id)
     {
         TempData[result.Success ? "Success" : "Error"] = result.Message;

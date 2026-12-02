@@ -36,20 +36,24 @@ public class LoanService
     // Dùng chung
     // ------------------------------------------------------------------
 
+    // Kiểm tra định dạng ID.
     private static bool ValidId(string? id) => ObjectId.TryParse(id, out _);
 
+    // Lấy phiếu mượn theo ID.
     public async Task<Loan?> GetByIdAsync(string? id)
     {
         if (!ValidId(id)) return null;
         return await _db.Loans.Find(l => l.Id == id).FirstOrDefaultAsync();
     }
 
+    // Tạo bộ lọc phiếu quá hạn của độc giả.
     /// <summary>Phiếu quá hạn: Borrowing và dueDate trước 00:00 hôm nay giờ VN (tính khi truy vấn).</summary>
     private static FilterDefinition<Loan> OverdueFilter(string readerId) =>
         Builders<Loan>.Filter.Eq(l => l.Reader.ReaderId, readerId)
         & Builders<Loan>.Filter.Eq(l => l.Status, LoanStatus.Borrowing)
         & Builders<Loan>.Filter.Lt(l => l.DueDate, DateHelper.StartOfTodayVnUtc());
 
+    // Đếm số cuốn độc giả chưa trả.
     /// <summary>
     /// Số cuốn độc giả đang mượn (chưa trả) trên mọi phiếu: $match → $unwind items → $match chưa trả → $count
     /// (mục 7.3 thiết kế kỹ thuật).
@@ -71,6 +75,7 @@ public class LoanService
         return result?["n"].ToInt32() ?? 0;
     }
 
+    // Kiểm tra tình trạng và hạn dùng của thẻ.
     /// <summary>Lý do thẻ không dùng được để mượn / gia hạn (QĐ04, QĐ07). Rỗng nghĩa là thẻ dùng được.</summary>
     private static List<string> CardProblems(Reader reader)
     {
@@ -88,6 +93,7 @@ public class LoanService
     // UC07 Lập phiếu mượn
     // ------------------------------------------------------------------
 
+    // Kiểm tra điều kiện mượn của độc giả.
     // UC07 bước 2–3: tìm độc giả theo mã thẻ và kiểm tra điều kiện mượn (QĐ02, QĐ07).
     public async Task<ServiceResult<BorrowerCheckVM>> CheckBorrowerAsync(string? cardNumber)
     {
@@ -121,6 +127,7 @@ public class LoanService
         });
     }
 
+    // Lấy danh sách độc giả để lập phiếu mượn.
     // UC07 bước 1 (tab "Danh sách độc giả"): mọi độc giả kèm số đang mượn, sách đang giữ và tình trạng.
     // 3 truy vấn gộp (đang mượn, quá hạn, đặt giữ) thay vì kiểm tra từng độc giả.
     public async Task<List<ReaderBoardRowVM>> GetReaderBoardAsync()
@@ -173,6 +180,7 @@ public class LoanService
             .ToList();
     }
 
+    // Lấy các phiếu mượn gần đây.
     // UC07 (tab "Phiếu mượn gần đây"): các phiếu mới lập nhất.
     public async Task<List<RecentLoanVM>> GetRecentLoansAsync(int limit = 50)
     {
@@ -194,6 +202,7 @@ public class LoanService
         }).ToList();
     }
 
+    // Lấy danh sách sách để chọn khi mượn.
     // UC07 bước 4: danh sách đầu sách để chọn (kèm số còn lại).
     public async Task<List<BookOptionVM>> GetBookOptionsAsync()
     {
@@ -208,6 +217,7 @@ public class LoanService
         }).ToList();
     }
 
+    // Lập phiếu mượn và cập nhật tồn kho.
     // UC07 bước 5–8: lập phiếu. Kiểm tra lại toàn bộ điều kiện ở server, rồi trong MỘT transaction:
     // trừ availableQuantity từng sách bằng update có điều kiện "> 0" → tạo phiếu → hoàn tất đặt trước (bước 5c).
     public async Task<ServiceResult<Loan>> CreateAsync(string? cardNumber, List<string> bookIds, DateTime? dueDate, string librarianId)
@@ -312,15 +322,22 @@ public class LoanService
     // UC08 Nhận trả sách
     // ------------------------------------------------------------------
 
+    // Tìm phiếu mượn để nhận trả sách.
     // UC08 bước 2–3: tìm theo mã phiếu (PM...) hoặc mã thẻ (DG...), lấy các phiếu đang mượn và sách chưa trả.
+    // Chưa nhập gì thì hiện tất cả phiếu đang mượn, hạn trả sớm nhất (quá hạn) lên trước.
     public async Task<ReturnSearchVM> FindForReturnAsync(string? keyword)
     {
         var vm = new ReturnSearchVM { Keyword = keyword, FinePerDay = _rules.FinePerDay };
-        if (string.IsNullOrWhiteSpace(keyword)) return vm;
 
-        var code = keyword.Trim().ToUpperInvariant();
+        var code = keyword?.Trim().ToUpperInvariant() ?? "";
         List<Loan> loans;
-        if (code.StartsWith("PM"))
+        if (code == "")
+        {
+            loans = await _db.Loans.Find(l => l.Status == LoanStatus.Borrowing)
+                .SortBy(l => l.DueDate).ToListAsync();
+            if (loans.Count == 0) { vm.Notice = "Hiện không có phiếu nào đang mượn."; return vm; }
+        }
+        else if (code.StartsWith("PM"))
         {
             var loan = await _db.Loans.Find(l => l.LoanCode == code).FirstOrDefaultAsync();
             if (loan == null) { vm.Notice = $"Không tìm thấy phiếu mượn {code}."; return vm; }
@@ -364,6 +381,7 @@ public class LoanService
         return vm;
     }
 
+    // Ghi nhận trả sách và tính tiền phạt.
     // UC08 bước 4–8: ghi nhận trả, tính phạt, cập nhật kho, đóng phiếu nếu đã trả hết; sau đó lấy danh sách người chờ (7a).
     public async Task<ServiceResult<ReturnResultVM>> ReturnAsync(ReturnLoanInput input)
     {
@@ -512,11 +530,13 @@ public class LoanService
     // UC14 Sách đang mượn và lịch sử (ReaderId lấy từ claim, controller không nhận từ form)
     // ------------------------------------------------------------------
 
+    // Lấy các phiếu đang mượn của độc giả.
     // UC14 bước 2: các phiếu đang mượn của độc giả, hạn trả gần nhất lên đầu.
     public Task<List<Loan>> GetCurrentLoansAsync(string readerId) =>
         _db.Loans.Find(l => l.Reader.ReaderId == readerId && l.Status == LoanStatus.Borrowing)
             .SortBy(l => l.DueDate).ToListAsync();
 
+    // Lấy lịch sử mượn của độc giả.
     // UC14 bước 6: mọi cuốn độc giả đã mượn, cả cuốn đang mượn và cuốn đã trả, mới mượn nhất lên đầu.
     public async Task<List<HistoryLineVM>> GetHistoryAsync(string readerId)
     {
@@ -540,6 +560,7 @@ public class LoanService
             .ToList();
     }
 
+    // Lấy lịch sử gia hạn của độc giả.
     // UC14 bước 4: mọi yêu cầu gia hạn (online và tại quầy) của độc giả, gửi gần nhất lên đầu.
     public async Task<List<RenewalHistoryLineVM>> GetRenewalHistoryAsync(string readerId)
     {
@@ -567,12 +588,15 @@ public class LoanService
     // Gia hạn: điều kiện dùng chung cho UC15 và UC09 (QĐ04)
     // ------------------------------------------------------------------
 
+    // Tính hạn trả mới.
     private DateTime NewDueDate(Loan loan) =>
         DateHelper.VnDateToUtc(DateHelper.ToVnDate(loan.DueDate).AddDays(_rules.RenewalDays));
 
+    // Lấy yêu cầu đang chờ duyệt.
     private static RenewalRequest? PendingRequest(Loan loan) =>
         loan.RenewalRequests.FirstOrDefault(r => r.Status == RenewalStatus.Pending);
 
+    // Kiểm tra các điều kiện gia hạn.
     /// <summary>
     /// Lý do phiếu không được gia hạn. checkWaiting = true thì xét thêm "có người đặt trước sách trong phiếu"
     /// (UC09 bước 4); UC15 bước 2 không xét điều này, Thủ thư sẽ xét khi duyệt.
@@ -601,6 +625,7 @@ public class LoanService
         return problems;
     }
 
+    // Chuẩn bị dữ liệu hiển thị gia hạn.
     private async Task<RenewalVM> BuildRenewalAsync(Loan loan, Reader? reader, bool checkWaiting) => new()
     {
         LoanId = loan.Id!,
@@ -621,6 +646,7 @@ public class LoanService
     // UC15 Yêu cầu gia hạn (Độc giả)
     // ------------------------------------------------------------------
 
+    // Lấy thông tin xem trước khi gửi yêu cầu gia hạn.
     // UC15 bước 2–3: kiểm tra và hiện hạn trả dự kiến. Phiếu phải thuộc độc giả đang đăng nhập.
     public async Task<ServiceResult<RenewalVM>> GetRenewalPreviewAsync(string readerId, string loanId)
     {
@@ -635,6 +661,7 @@ public class LoanService
         return ServiceResult<RenewalVM>.Ok(vm);
     }
 
+    // Lưu yêu cầu gia hạn của độc giả.
     // UC15 bước 4–5: lưu yêu cầu Pending bằng $push. Filter bảo đảm phiếu chưa có phần tử Pending,
     // nên gửi hai lần liên tiếp (hoặc hai tab) cũng chỉ tạo một yêu cầu.
     public async Task<ServiceResult> RequestRenewalAsync(string readerId, string loanId)
@@ -667,6 +694,7 @@ public class LoanService
     // UC09 Gia hạn phiếu mượn (Thủ thư)
     // ------------------------------------------------------------------
 
+    // Lấy danh sách yêu cầu chờ duyệt.
     // UC09 bước 2, 4: các phiếu có yêu cầu Pending, kèm kết quả kiểm tra điều kiện.
     public async Task<List<RenewalVM>> GetPendingRenewalsAsync()
     {
@@ -683,6 +711,7 @@ public class LoanService
         return list.OrderBy(x => x.PendingRequestedAt).ToList();
     }
 
+    // Tìm phiếu cần gia hạn tại quầy.
     // UC09 bước 1a: Thủ thư nhập mã phiếu để gia hạn tại quầy.
     public async Task<ServiceResult<RenewalVM>> GetCounterRenewalAsync(string loanCode)
     {
@@ -694,6 +723,7 @@ public class LoanService
         return ServiceResult<RenewalVM>.Ok(await BuildRenewalAsync(loan, reader, checkWaiting: true));
     }
 
+    // Duyệt yêu cầu gia hạn.
     // UC09 bước 4–6: duyệt yêu cầu Pending. Kiểm tra lại điều kiện ở server (4a: không đủ thì không duyệt được).
     // $inc renewalCount, cộng RenewalDays vào dueDate, cập nhật đúng phần tử Pending bằng positional "$".
     public async Task<ServiceResult> ApproveAsync(string loanId, string librarianId)
@@ -721,6 +751,7 @@ public class LoanService
             : ServiceResult.Fail("Phiếu vừa được cập nhật ở nơi khác, vui lòng tải lại.");
     }
 
+    // Từ chối yêu cầu gia hạn.
     // UC09 bước 5a: từ chối kèm lý do, hạn trả giữ nguyên.
     public async Task<ServiceResult> RejectAsync(string loanId, string librarianId, string? reason)
     {
@@ -744,6 +775,7 @@ public class LoanService
             : ServiceResult.Fail($"Phiếu {loan.LoanCode} không có yêu cầu gia hạn đang chờ duyệt.");
     }
 
+    // Gia hạn trực tiếp tại quầy.
     // UC09 bước 1a: gia hạn tại quầy. Nếu phiếu đang có yêu cầu online Pending thì duyệt luôn yêu cầu đó;
     // nếu không thì thêm một yêu cầu nguồn Counter ở trạng thái Approved, cùng lệnh update với việc cộng hạn trả.
     public async Task<ServiceResult> RenewAtCounterAsync(string loanId, string librarianId)
@@ -777,6 +809,7 @@ public class LoanService
             : ServiceResult.Fail("Phiếu vừa được cập nhật ở nơi khác, vui lòng tải lại.");
     }
 
+    // Kiểm tra lại điều kiện trước khi gia hạn.
     /// <summary>Kiểm tra đủ QĐ04 (kể cả có người đặt trước). Trả null nếu được gia hạn.</summary>
     private async Task<ServiceResult?> CheckForRenewAsync(Loan loan)
     {
@@ -787,6 +820,7 @@ public class LoanService
             : ServiceResult.Fail($"Phiếu {loan.LoanCode} không đủ điều kiện gia hạn: " + string.Join(" ", problems));
     }
 
+    // Ngăn gia hạn trùng khi thao tác đồng thời.
     /// <summary>Phiếu vẫn ở đúng trạng thái đã đọc (chống hai lần duyệt cùng lúc cộng hạn hai lần).</summary>
     private FilterDefinition<Loan> SameStateFilter(Loan loan)
     {
@@ -802,6 +836,7 @@ public class LoanService
     // Hàm giao kèo cho B (phan-cong.md mục 3). Không đổi chữ ký.
     // ------------------------------------------------------------------
 
+    // Kiểm tra độc giả có đang mượn sách.
     /// <summary>Độc giả có đang mượn cuốn sách này (phiếu Borrowing, item chưa trả) không. B gọi trong UC16.</summary>
     public Task<bool> IsBorrowingAsync(string readerId, string bookId)
     {
@@ -812,6 +847,7 @@ public class LoanService
         return _db.Loans.Find(filter).AnyAsync();
     }
 
+    // Kiểm tra sách có trên phiếu mượn đang mở.
     /// <summary>Sách có nằm trong phiếu mượn đang mở (Borrowing, cuốn đó chưa trả) nào không. B gọi khi xóa sách ở UC04.</summary>
     public Task<bool> HasOpenLoanForBookAsync(string bookId)
     {

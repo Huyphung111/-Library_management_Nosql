@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Mvc.Rendering;
 using LibraryManagement.Web.Models;
 using LibraryManagement.Web.Services;
 using LibraryManagement.Web.ViewModels.Books;
+using LibraryManagement.Web.ViewModels.Shared;
 
 namespace LibraryManagement.Web.Controllers;
 
@@ -22,9 +23,13 @@ public class BooksController : Controller
         _categoryService = categoryService;
     }
 
-    // GET: /Books
+    // Số sách mỗi trang ở danh mục sách của thủ thư
+    private const int PageSize = 7;
+
+    // Hiển thị danh sách sách (có phân trang).
+    // GET: /Books?search=...&categoryId=...&page=2
     [HttpGet]
-    public async Task<IActionResult> Index(string? search, string? categoryId)
+    public async Task<IActionResult> Index(string? search, string? categoryId, int page = 1)
     {
         ViewBag.Search = search;
         ViewBag.CategoryId = categoryId;
@@ -38,9 +43,14 @@ public class BooksController : Controller
         }).ToList();
 
         var list = await _bookService.GetAllAsync(search, categoryId);
-        return View(list);
+
+        var items = PagerVM.Paginate(list, page, PageSize, out var pager,
+            new() { ["search"] = search, ["categoryId"] = categoryId });
+        ViewBag.Pager = pager;
+        return View(items);
     }
 
+    // Mở form thêm sách.
     // GET: /Books/Create
     [HttpGet]
     public async Task<IActionResult> Create()
@@ -50,6 +60,7 @@ public class BooksController : Controller
         return View(vm);
     }
 
+    // Xử lý thêm sách.
     // POST: /Books/Create
     [HttpPost]
     [ValidateAntiForgeryToken]
@@ -73,6 +84,7 @@ public class BooksController : Controller
         return RedirectToAction(nameof(Index));
     }
 
+    // Mở form sửa sách.
     // GET: /Books/Edit/{id}
     [HttpGet]
     public async Task<IActionResult> Edit(string id)
@@ -102,6 +114,7 @@ public class BooksController : Controller
         return View(vm);
     }
 
+    // Lưu thông tin sách đã sửa.
     // POST: /Books/Edit/{id}
     [HttpPost]
     [ValidateAntiForgeryToken]
@@ -125,6 +138,7 @@ public class BooksController : Controller
         return RedirectToAction(nameof(Index));
     }
 
+    // Xử lý xóa sách.
     // POST: /Books/Delete/{id}
     [HttpPost]
     [ValidateAntiForgeryToken]
@@ -139,6 +153,7 @@ public class BooksController : Controller
         return RedirectToAction(nameof(Index));
     }
 
+    // Nạp danh sách thể loại cho form sách.
     private async Task PopulateCategoryOptions(BookFormVM vm)
     {
         var categories = await _categoryService.GetAllWithBookCountAsync();

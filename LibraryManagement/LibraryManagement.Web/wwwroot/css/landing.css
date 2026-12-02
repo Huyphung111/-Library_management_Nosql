@@ -108,29 +108,23 @@ body {
   color: var(--lib-primary);
 }
 
-/* Nút đăng nhập bên phải */
+/* Chữ "Đăng nhập" bên phải: chữ trắng trên nền header, không khung nút */
 .pub-login-btn {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
-  background: #fff;
-  color: var(--lib-primary);
-  border: none;
-  border-radius: 6px;
-  padding: 8px 18px;
+  color: #fff;
   font-weight: 700;
-  font-size: 0.92rem;
+  font-size: 0.95rem;
   text-decoration: none;
   cursor: pointer;
-  transition: transform 0.15s, background 0.2s, box-shadow 0.2s;
   flex-shrink: 0;
+  transition: color 0.2s;
 }
 
 .pub-login-btn:hover {
-  background: #fdf8ef;
-  color: var(--lib-primary-dark);
-  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.15);
-  transform: translateY(-1px);
+  color: #fff;
+  text-decoration: underline;
+  text-underline-offset: 4px;
 }
 
 /* ===== 2. Giờ mở cửa + Hotline xếp 2 dòng ngay trong header (phương án 1) ===== */

@@ -8,6 +8,7 @@ using LibraryManagement.Web.Models;
 using LibraryManagement.Web.Options;
 using LibraryManagement.Web.Services;
 using LibraryManagement.Web.ViewModels.Loans;
+using LibraryManagement.Web.ViewModels.Shared;
 
 namespace LibraryManagement.Web.Controllers;
 
@@ -24,6 +25,7 @@ public class LoansController : Controller
         _rules = rules.Value;
     }
 
+    // Mở trang lập phiếu mượn.
     // UC07 bước 1–6. Trang có 2 tab (Danh sách độc giả, Phiếu mượn gần đây); chọn một độc giả thì gọi CheckReader (AJAX)
     // để mở phần chọn sách. ?cardNumber=DG... (ví dụ từ trang Đặt trước) mở thẳng phần chọn sách của độc giả đó.
     [HttpGet]
@@ -36,6 +38,7 @@ public class LoansController : Controller
         return View(vm);
     }
 
+    // Xử lý lập phiếu mượn.
     // UC07 bước 7–8
     [HttpPost]
     [ValidateAntiForgeryToken]
@@ -60,6 +63,7 @@ public class LoansController : Controller
         return View(model);
     }
 
+    // Kiểm tra thẻ và trả form chọn sách.
     // UC07 bước 2–3 (AJAX): trang Create gọi khi Thủ thư nhập mã thẻ, trả về khối HTML thông tin độc giả
     // và form chọn sách (partial _Borrower), để không phải tải lại cả trang.
     [HttpGet]
@@ -72,6 +76,7 @@ public class LoansController : Controller
         return PartialView("_Borrower", vm);
     }
 
+    // Nạp danh sách độc giả và phiếu mượn gần đây.
     // Hai tab đầu trang: danh sách độc giả (đặt giữ lên đầu) và phiếu mượn gần đây
     private async Task FillListsAsync(CreateLoanVM vm)
     {
@@ -79,6 +84,7 @@ public class LoansController : Controller
         vm.RecentLoans = await _loans.GetRecentLoansAsync();
     }
 
+    // Chuẩn bị thông tin độc giả và sách cho form mượn.
     private async Task FillCreateAsync(CreateLoanVM vm, bool checkReader)
     {
         ViewData["Title"] = "Lập phiếu mượn";
@@ -105,14 +111,25 @@ public class LoansController : Controller
         }
     }
 
+    // Mở trang tìm phiếu để nhận trả sách.
     // UC08 bước 1–3
     [HttpGet]
-    public async Task<IActionResult> Return(string? keyword)
+    public async Task<IActionResult> Return(string? keyword, int page = 1)
     {
         ViewData["Title"] = "Nhận trả sách";
-        return View(await _loans.FindForReturnAsync(keyword));
+        var vm = await _loans.FindForReturnAsync(keyword);
+
+        // Mỗi phiếu là một khung cao (bảng sách + nút xác nhận) nên mỗi trang 5 phiếu
+        vm.TotalCount = vm.Loans.Count;
+        vm.Loans = PagerVM.Paginate(vm.Loans, page, ReturnPageSize, out var pager,
+            new() { ["keyword"] = keyword });
+        vm.Pager = pager;
+        return View(vm);
     }
 
+    private const int ReturnPageSize = 5;
+
+    // Xử lý nhận trả sách.
     // UC08 bước 4–8
     [HttpPost]
     [ValidateAntiForgeryToken]
@@ -130,6 +147,7 @@ public class LoansController : Controller
         return RedirectToAction(nameof(ReturnResult));
     }
 
+    // Hiển thị kết quả nhận trả sách.
     // UC08 bước 7a, 8: kết quả nhận trả và danh sách người đang chờ sách vừa trả
     [HttpGet]
     public IActionResult ReturnResult()
@@ -141,6 +159,7 @@ public class LoansController : Controller
         return View(JsonSerializer.Deserialize<ReturnResultVM>(json));
     }
 
+    // Hiển thị chi tiết phiếu mượn.
     // Chi tiết một phiếu mượn (sau khi lập phiếu, từ trang độc giả, từ Tìm kiếm UC11)
     [HttpGet]
     public async Task<IActionResult> Details(string id)

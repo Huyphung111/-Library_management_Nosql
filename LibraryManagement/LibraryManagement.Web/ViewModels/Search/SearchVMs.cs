@@ -1,4 +1,3 @@
-using Microsoft.AspNetCore.Mvc.Rendering;
 using LibraryManagement.Web.Models;
 
 namespace LibraryManagement.Web.ViewModels.Search;
@@ -77,22 +76,21 @@ public class LoanSearchResultVM
 }
 
 /// <summary>
-/// ViewModel toàn diện cho màn hình Tra cứu (UC11).
+/// ViewModel cho màn hình Tra cứu phiếu mượn (UC11).
 /// </summary>
 public class SearchIndexVM
 {
     public SearchFilterVM Filter { get; set; } = new();
-    public List<BookSearchResultVM> Books { get; set; } = new();
-    public List<ReaderSearchResultVM> Readers { get; set; } = new();
+
+    /// <summary>Phiếu của trang đang xem.</summary>
     public List<LoanSearchResultVM> Loans { get; set; } = new();
-    public List<SelectListItem> Categories { get; set; } = new();
+
+    /// <summary>Tổng số phiếu khớp bộ lọc (tất cả các trang).</summary>
+    public int TotalLoans { get; set; }
+
+    /// <summary>Số thứ tự bắt đầu của trang đang xem (cột #).</summary>
+    public int FirstIndex { get; set; }
+
+    public LibraryManagement.Web.ViewModels.Shared.PagerVM Pager { get; set; } = new();
     public bool HasSearched { get; set; }
-
-    public int TotalResults => Filter.Type.ToLower() switch
-    {
-        "reader" => Readers.Count,
-        "loan" => Loans.Count,
-        _ => Books.Count
-    };
 }
-
