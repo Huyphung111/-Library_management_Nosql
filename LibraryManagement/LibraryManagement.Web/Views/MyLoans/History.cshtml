@@ -1,5 +1,8 @@
 @* UC14 bước 5–6, 6a: trang "Lịch sử mượn" (mục riêng ở menu): mọi cuốn đã mượn, cả cuốn đang mượn *@
 @model List<LibraryManagement.Web.ViewModels.Loans.HistoryLineVM>
+@{
+    var totalFine = ViewBag.TotalFine as long? ?? 0;   // tổng của mọi trang
+}
 
 <div class="content-card">
     @if (Model.Count == 0)
@@ -12,7 +15,7 @@
     else
     {
         <div class="table-responsive">
-            <table class="table align-middle mb-0">
+            <table class="table align-middle mb-0 history-table">
                 <thead>
                     <tr><th>Tên sách</th><th>Mã phiếu</th><th>Ngày mượn</th><th>Hạn trả</th><th>Ngày trả</th><th>Tình trạng</th><th class="text-end">Tiền phạt</th></tr>
                 </thead>
@@ -67,9 +70,11 @@
                     }
                 </tbody>
                 <tfoot>
-                    <tr><td colspan="6" class="text-end fw-semibold">Tổng tiền phạt</td><td class="text-end fw-bold">@Model.Sum(h => h.Fine).ToMoney()</td></tr>
+                    <tr><td colspan="6" class="text-end fw-semibold">Tổng tiền phạt</td><td class="text-end fw-bold">@totalFine.ToMoney()</td></tr>
                 </tfoot>
             </table>
         </div>
+
+        <partial name="_Pager" model="ViewBag.Pager" />
     }
 </div>

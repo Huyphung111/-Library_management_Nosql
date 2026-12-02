@@ -3,6 +3,7 @@
 @using LibraryManagement.Web.Services
 @{
     ViewData["Title"] = "Đặt trước của tôi";
+    var firstIndex = ViewBag.FirstIndex as int? ?? 0;   // số thứ tự bắt đầu của trang đang xem
 }
 
 @section PageActions {
@@ -51,7 +52,7 @@
                     {
                         var item = Model[i];
                         <tr>
-                            <td>@(i + 1)</td>
+                            <td>@(firstIndex + i + 1)</td>
                             <td>
                                 <a asp-controller="Catalog" asp-action="Details" asp-route-id="@item.BookId" class="fw-semibold text-decoration-none">
                                     @item.BookTitle
@@ -115,5 +116,7 @@
                 </tbody>
             </table>
         </div>
+
+        <partial name="_Pager" model="ViewBag.Pager" />
     }
 </div>

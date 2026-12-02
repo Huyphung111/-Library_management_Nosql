@@ -6,11 +6,12 @@
 @{
     ViewData["Title"] = "Sách yêu thích";
     ViewData["HidePageHeader"] = true;   // tiêu đề căn giữa riêng của trang
+    var totalCount = ViewBag.TotalCount as int? ?? Model.Count;   // tổng số sách yêu thích (mọi trang)
 }
 
 <div class="fav-page-head">
     <h1 class="fav-page-title"><i class="bi bi-heart-fill"></i> Sách yêu thích</h1>
-    <div class="fav-page-sub" id="favSubText">Bạn có <strong>@Model.Count</strong> cuốn sách yêu thích</div>
+    <div class="fav-page-sub" id="favSubText" data-total="@totalCount">Bạn có <strong>@totalCount</strong> cuốn sách yêu thích</div>
 </div>
 
 <div class="fav-empty @(Model.Count == 0 ? "" : "d-none")" id="favEmpty">
@@ -69,20 +70,28 @@
             </article>
         }
     </div>
+
+    <div id="favPager">
+        <partial name="_Pager" model="ViewBag.Pager" />
+    </div>
 }
 
 @section Scripts {
     <script>
-        // Bỏ yêu thích ngay trên trang: gỡ thẻ sách, cập nhật số lượng, hết sách thì hiện ô trống
+        // Bỏ yêu thích ngay trên trang: gỡ thẻ sách, cập nhật tổng số (mọi trang).
+        // Trang đang xem hết thẻ: còn sách ở trang khác thì tải lại (server đưa về trang hợp lệ), hết hẳn thì hiện ô trống.
         document.addEventListener("fav:changed", e => {
             if (e.detail.favorite) return;
             document.querySelector(`[data-fav-card="${CSS.escape(e.detail.bookId)}"]`)?.remove();
-            const left = document.querySelectorAll("[data-fav-card]").length;
-            document.getElementById("favSubText").innerHTML = `Bạn có <strong>${left}</strong> cuốn sách yêu thích`;
-            if (left === 0) {
-                document.getElementById("favGrid")?.remove();
-                document.getElementById("favEmpty").classList.remove("d-none");
-            }
+            const sub = document.getElementById("favSubText");
+            const total = Math.max(0, Number(sub.dataset.total) - 1);
+            sub.dataset.total = total;
+            sub.innerHTML = `Bạn có <strong>${total}</strong> cuốn sách yêu thích`;
+            if (document.querySelectorAll("[data-fav-card]").length > 0) return;
+            if (total > 0) { location.reload(); return; }
+            document.getElementById("favGrid")?.remove();
+            document.getElementById("favPager")?.remove();
+            document.getElementById("favEmpty").classList.remove("d-none");
         });
     </script>
 }

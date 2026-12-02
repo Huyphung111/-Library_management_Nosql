@@ -2,6 +2,7 @@ using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using LibraryManagement.Web.Services;
+using LibraryManagement.Web.ViewModels.Shared;
 
 namespace LibraryManagement.Web.Controllers;
 
@@ -18,11 +19,15 @@ public class MyReservationsController : Controller
         _reservations = reservations;
     }
 
+    // Số yêu cầu mỗi trang
+    private const int PageSize = 10;
+
+    // Hiển thị danh sách đặt trước của độc giả (có phân trang).
     /// <summary>
     /// Trang "Đặt trước của tôi": xem danh sách các sách mình đã đăng ký đặt trước.
     /// </summary>
     [HttpGet]
-    public async Task<IActionResult> Index()
+    public async Task<IActionResult> Index(int page = 1)
     {
         ViewData["Title"] = "Đặt trước của tôi";
         var readerId = User.FindFirstValue("ReaderId");
@@ -30,9 +35,13 @@ public class MyReservationsController : Controller
             return Forbid();
 
         var list = await _reservations.GetMyReservationsAsync(readerId);
-        return View(list);
+        var items = PagerVM.Paginate(list, page, PageSize, out var pager);
+        ViewBag.Pager = pager;
+        ViewBag.FirstIndex = (pager.Page - 1) * PageSize;
+        return View(items);
     }
 
+    // Mở form xác nhận đặt sách.
     /// <summary>
     /// Màn hình xác nhận đặt trước sách (UC16 bước 3).
     /// </summary>
@@ -59,6 +68,7 @@ public class MyReservationsController : Controller
 
     private bool IsAjax => Request.Headers.XRequestedWith == "XMLHttpRequest";
 
+    // Gửi yêu cầu đặt sách.
     /// <summary>
     /// Thực hiện gửi yêu cầu đặt trước sách (UC16 bước 4, 5).
     /// </summary>
@@ -91,6 +101,7 @@ public class MyReservationsController : Controller
         return RedirectToAction(nameof(Index));
     }
 
+    // Hủy yêu cầu đặt sách của độc giả.
     /// <summary>
     /// Độc giả tự hủy yêu cầu đặt trước (UC16 bước 1b).
     /// </summary>

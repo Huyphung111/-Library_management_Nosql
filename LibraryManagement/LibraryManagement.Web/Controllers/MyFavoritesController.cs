@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using LibraryManagement.Web.Models;
 using LibraryManagement.Web.Services;
+using LibraryManagement.Web.ViewModels.Shared;
 
 namespace LibraryManagement.Web.Controllers;
 
@@ -21,15 +22,24 @@ public class MyFavoritesController : Controller
     // Nút trái tim gọi bằng fetch (trả JSON); form thường thì quay lại trang trước kèm thông báo
     private bool IsAjax => Request.Headers.XRequestedWith == "XMLHttpRequest";
 
-    // GET: /MyFavorites
+    // Mỗi trang 12 cuốn (4 cột x 3 hàng), giống lưới sách ở trang chủ
+    private const int PageSize = 12;
+
+    // Hiển thị sách yêu thích (có phân trang).
+    // GET: /MyFavorites?page=2
     [HttpGet]
-    public async Task<IActionResult> Index()
+    public async Task<IActionResult> Index(int page = 1)
     {
         if (string.IsNullOrEmpty(ReaderId)) return Forbid();
         ViewData["Title"] = "Sách yêu thích";
-        return View(await _favorites.GetListAsync(ReaderId));
+        var all = await _favorites.GetListAsync(ReaderId);
+        ViewBag.TotalCount = all.Count;
+        var items = PagerVM.Paginate(all, page, PageSize, out var pager);
+        ViewBag.Pager = pager;
+        return View(items);
     }
 
+    // Xử lý thêm sách yêu thích.
     // POST: /MyFavorites/Add
     [HttpPost]
     [ValidateAntiForgeryToken]
@@ -39,6 +49,7 @@ public class MyFavoritesController : Controller
         return await Reply(await _favorites.AddAsync(ReaderId, bookId), favorite: true, returnUrl);
     }
 
+    // Xử lý bỏ sách yêu thích.
     // POST: /MyFavorites/Remove
     [HttpPost]
     [ValidateAntiForgeryToken]
@@ -48,6 +59,7 @@ public class MyFavoritesController : Controller
         return await Reply(await _favorites.RemoveAsync(ReaderId, bookId), favorite: false, returnUrl);
     }
 
+    // Trả kết quả thao tác yêu thích.
     private async Task<IActionResult> Reply(ServiceResult result, bool favorite, string? returnUrl)
     {
         if (IsAjax)

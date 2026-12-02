@@ -579,7 +579,11 @@ body {
   color: var(--lib-muted);
   pointer-events: none;
 }
-/* Phân trang danh sách (trang Sách của thủ thư): cùng kiểu với phân trang trang khách */
+/* Lịch sử mượn (độc giả): hàng thoáng hơn và cao đều nhau, kể cả hàng có thêm dòng phụ "Đã gia hạn" / "Trễ" */
+.history-table > :not(caption) > * > * { padding-top: 0.9rem; padding-bottom: 0.9rem; }
+.history-table tbody tr { height: 72px; }
+
+/* Phân trang danh sách dùng chung (Views/Shared/_Pager.cshtml): cùng kiểu với phân trang trang khách */
 .list-pager {
   display: flex;
   flex-wrap: wrap;
