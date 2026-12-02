@@ -1,5 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 using LibraryManagement.Web.Models;
+using LibraryManagement.Web.ViewModels.Shared;
 
 namespace LibraryManagement.Web.ViewModels.Reservations;
 
@@ -17,6 +18,9 @@ public class MyReservationItemVM
 
     /// <summary>Đặt giữ: ngày cuối được đến nhận sách.</summary>
     public DateTime? HoldUntil { get; set; }
+
+    /// <summary>Trạng thái vừa được cập nhật mà độc giả chưa xem (hiện nhãn "Mới").</summary>
+    public bool IsNew { get; set; }
 
     /// <summary>
     /// Độc giả được quyền tự hủy yêu cầu khi đang Chờ duyệt, Đã duyệt hoặc Đang giữ sách (UC16 bước 1b).
@@ -90,6 +94,12 @@ public class LibrarianReservationListVM
 {
     public List<LibrarianReservationVM> Items { get; set; } = new();
     public string CurrentTab { get; set; } = "all";
+
+    /// <summary>Phân trang danh sách của tab đang xem (Items chỉ còn các dòng của trang này).</summary>
+    public PagerVM Pager { get; set; } = new();
+
+    /// <summary>Số thứ tự của dòng đầu trang (cột #), đánh tiếp theo các trang trước.</summary>
+    public int FirstIndex { get; set; }
 
     public int TotalCount { get; set; }
     public int PendingCount { get; set; }

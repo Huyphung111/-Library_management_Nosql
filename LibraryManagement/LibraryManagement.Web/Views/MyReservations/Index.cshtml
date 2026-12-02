@@ -4,6 +4,8 @@
 @{
     ViewData["Title"] = "Đặt trước của tôi";
     var firstIndex = ViewBag.FirstIndex as int? ?? 0;   // số thứ tự bắt đầu của trang đang xem
+    // Các yêu cầu vừa đổi trạng thái mà độc giả chưa xem (lý do có chấm đỏ ở menu)
+    var updated = ViewBag.Updated as List<LibraryManagement.Web.ViewModels.Reservations.MyReservationItemVM> ?? new();
 }
 
 @section PageActions {
@@ -21,6 +23,26 @@
             <strong>Đặt trước</strong> (sách đã hết): bạn vào hàng chờ, khi có sách về thư viện sẽ liên hệ độc giả đăng ký sớm nhất.
         </div>
     </div>
+
+    @if (updated.Count > 0)
+    {
+        <div class="alert alert-warning mb-3 p-3" role="alert">
+            <div class="fw-semibold mb-1"><i class="bi bi-bell-fill me-2 text-danger"></i>Có @updated.Count yêu cầu vừa được cập nhật</div>
+            <ul class="mb-0 small">
+                @foreach (var u in updated)
+                {
+                    <li>
+                        <strong>@u.BookTitle</strong>:
+                        <span class="badge status-@u.Status.ToString().ToLower()">@u.Status.ToVn()</span>
+                        @if (!string.IsNullOrEmpty(u.Reason))
+                        {
+                            <span class="text-muted">(@u.Reason)</span>
+                        }
+                    </li>
+                }
+            </ul>
+        </div>
+    }
 
     @if ((ViewBag.Pager as LibraryManagement.Web.ViewModels.Shared.PagerVM)?.IsOutOfRange == true)
     {
@@ -71,6 +93,10 @@
                                 <span class="badge status-@item.Status.ToString().ToLower()">
                                     @item.Status.ToVn()
                                 </span>
+                                @if (item.IsNew)
+                                {
+                                    <span class="badge bg-danger ms-1">Mới</span>
+                                }
                             </td>
                             <td>
                                 @if (item.Status == ReservationStatus.Held && item.HoldUntil.HasValue)

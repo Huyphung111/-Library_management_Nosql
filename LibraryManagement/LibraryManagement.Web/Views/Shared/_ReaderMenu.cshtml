@@ -1,5 +1,10 @@
 @* Menu Độc giả: Catalog, MyLoans, MyFavorites, MyReservations. Mục đang mở khớp theo controller và action. *@
+@inject ReservationService Reservations
 @{
+    // Chấm đỏ trên icon "Đặt trước của tôi": có yêu cầu vừa đổi trạng thái mà độc giả chưa xem
+    var readerId = User.FindFirst("ReaderId")?.Value;
+    var hasReservationUpdate = !string.IsNullOrEmpty(readerId) && await Reservations.HasUnreadAsync(readerId);
+
     var route = ViewContext.RouteData.Values;
     var currentController = route["controller"]?.ToString();
     var currentAction = route["action"]?.ToString();
@@ -29,6 +34,12 @@
         <i class="bi bi-clock-history"></i> Lịch sử mượn
     </a>
     <a class="nav-link @Active("MyReservations")" asp-controller="MyReservations" asp-action="Index">
-        <i class="bi bi-bookmark-star"></i> Đặt trước của tôi
+        <span class="nav-icon-wrap">
+            <i class="bi bi-bookmark-star"></i>
+            @if (hasReservationUpdate)
+            {
+                <span class="nav-dot" title="Có yêu cầu đặt trước vừa được cập nhật"></span>
+            }
+        </span> Đặt trước của tôi
     </a>
 </nav>

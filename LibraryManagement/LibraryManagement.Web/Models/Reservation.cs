@@ -38,4 +38,10 @@ public class Reservation
     /// <summary>Phiếu mượn đã hoàn tất yêu cầu này.</summary>
     [BsonRepresentation(BsonType.ObjectId)]
     public string? CompletedLoanId { get; set; }
+
+    /// <summary>
+    /// Trạng thái vừa đổi (Thủ thư duyệt / từ chối / hủy, hoặc hết hạn giữ) mà độc giả chưa mở trang "Đặt trước của tôi".
+    /// Dùng để hiện chấm đỏ ở menu độc giả.
+    /// </summary>
+    public bool ReaderUnread { get; set; }
 }

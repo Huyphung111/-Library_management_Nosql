@@ -278,9 +278,12 @@ Database: `library_management`. Tên field trong MongoDB dùng **camelCase**, en
   "status": "Pending",              // Pending | Approved | Rejected | Completed | Cancelled
   "processedBy": null,
   "reason": null,                   // lý do từ chối hoặc hủy
-  "completedLoanId": null           // phiếu mượn đã hoàn tất yêu cầu này
+  "completedLoanId": null,          // phiếu mượn đã hoàn tất yêu cầu này
+  "readerUnread": false             // true: trạng thái vừa đổi mà độc giả chưa xem (chấm đỏ ở menu)
 }
 ```
+
+`readerUnread` bật `true` khi trạng thái đổi mà độc giả không tự làm: Thủ thư duyệt, từ chối, hủy, hoặc lượt giữ sách hết hạn. Độc giả tự đặt, tự hủy, hay nhận sách ở quầy thì không bật. Mục "Đặt trước của tôi" ở menu độc giả hiện chấm đỏ khi còn yêu cầu `readerUnread = true`. Độc giả mở trang đó thì trang liệt kê các yêu cầu vừa cập nhật, rồi đặt lại `false` cho tất cả. Document cũ không có field này được hiểu là `false`.
 
 ### 5.3. Enum và trạng thái tương ứng
 
@@ -392,6 +395,7 @@ Bố cục tham khảo trang quản trị của đồ án cũ Shop-Flower (`_Adm
 |---|---|
 | Bảng màu | Chính xanh navy `#1e3a5f`, nhấn vàng đồng `#c8963e`, nền `#f5f6fa`, khung nội dung màu trắng |
 | `_Layout` (đã đăng nhập) | Sidebar trái 250px nạp `_LibrarianMenu` hoặc `_ReaderMenu` theo role; thanh trên có nút thu gọn sidebar và dropdown tài khoản (Đổi mật khẩu, Đăng xuất); thanh cảnh báo `CardNotice` cho độc giả (mục 6.3); `_Alert`; tiêu đề trang |
+| Chấm đỏ thông báo trên menu | `<span class="nav-icon-wrap">` bọc icon, thêm `<span class="nav-dot">` khi có việc mới. Độc giả: mục "Đặt trước của tôi" khi có yêu cầu `readerUnread` (mục 5, collection `reservations`), mở trang là tắt. Thủ thư: mục "Gia hạn" khi còn yêu cầu gia hạn `Pending`, mục "Đặt trước" khi còn yêu cầu đặt trước `Pending`, và tiêu đề nhóm "Mượn trả" khi có một trong hai. Chấm của Thủ thư chỉ tắt khi đã xử lý hết, không tắt khi mở trang |
 | `_Layout` (chưa đăng nhập) | Không có sidebar. Nền navy, một khung trắng ở giữa có logo; view chỉ viết phần form |
 | Tiêu đề trang | Lấy từ `ViewData["Title"]`. Nút hành động bên phải tiêu đề đặt trong `@section PageActions { ... }` |
 | Khung nội dung | `<div class="content-card">` cho bảng, form, khung thông tin |

@@ -48,7 +48,12 @@
         </li>
     </ul>
 
-    @if (Model.Items.Count == 0)
+    @if (Model.Pager.IsOutOfRange)
+    {
+        @* Nhập số trang không tồn tại: báo "Trang X không có ... nào" kèm thanh phân trang để quay lại *@
+        <partial name="_Pager" model="Model.Pager" />
+    }
+    else if (Model.Items.Count == 0)
     {
         <div class="empty-state py-5">
             <i class="bi bi-inbox text-muted" style="font-size: 2.5rem;"></i>
@@ -76,7 +81,7 @@
                     {
                         var item = Model.Items[i];
                         <tr>
-                            <td class="text-muted">@(i + 1)</td>
+                            <td class="text-muted">@(Model.FirstIndex + i + 1)</td>
                             <td>
                                 <div class="fw-semibold text-dark">@item.ReaderName</div>
                                 <div class="text-muted small">
@@ -162,6 +167,7 @@
                                         @Html.AntiForgeryToken()
                                         <input type="hidden" name="id" value="@item.Id" />
                                         <input type="hidden" name="returnTab" value="@Model.CurrentTab" />
+                                        <input type="hidden" name="returnPage" value="@Model.Pager.Page" />
                                         <button type="submit" class="btn btn-sm btn-outline-success me-1" title="Duyệt yêu cầu">
                                             <i class="bi bi-check-lg me-1"></i>Duyệt
                                         </button>
@@ -200,6 +206,8 @@
                 </tbody>
             </table>
         </div>
+
+        <partial name="_Pager" model="Model.Pager" />
     }
 </div>
 
@@ -211,6 +219,7 @@
                 @Html.AntiForgeryToken()
                 <input type="hidden" id="rejectId" name="Id" />
                 <input type="hidden" name="returnTab" value="@Model.CurrentTab" />
+                <input type="hidden" name="returnPage" value="@Model.Pager.Page" />
                 <div class="modal-header">
                     <h5 class="modal-title text-danger"><i class="bi bi-x-circle me-2"></i>Từ chối yêu cầu đặt trước</h5>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
@@ -239,6 +248,7 @@
                 @Html.AntiForgeryToken()
                 <input type="hidden" id="cancelId" name="Id" />
                 <input type="hidden" name="returnTab" value="@Model.CurrentTab" />
+                <input type="hidden" name="returnPage" value="@Model.Pager.Page" />
                 <div class="modal-header">
                     <h5 class="modal-title text-secondary"><i class="bi bi-exclamation-triangle me-2"></i>Hủy yêu cầu đặt trước</h5>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>

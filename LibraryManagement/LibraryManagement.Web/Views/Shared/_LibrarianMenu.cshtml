@@ -1,6 +1,12 @@
 @* Menu Thủ thư: Dashboard ở trên cùng, các mục còn lại gom thành nhóm xổ xuống (Bootstrap collapse) có mũi tên.
    Nhóm chứa trang đang mở thì mở sẵn. Mục đang mở được tô sáng khi khớp controller, và khớp cả action / type nếu có truyền vào. *@
+@inject LoanService Loans
+@inject ReservationService Reservations
 @{
+    // Chấm đỏ: còn việc chờ Thủ thư xử lý. Chỉ tắt khi đã xử lý hết, không tắt khi mở trang.
+    var hasPendingRenewal = await Loans.HasPendingRenewalsAsync();
+    var hasPendingReservation = await Reservations.HasPendingAsync();
+
     var route = ViewContext.RouteData.Values;
     var currentController = route["controller"]?.ToString();
     var currentAction = route["action"]?.ToString();
@@ -28,12 +34,24 @@
     var openCatalog = InGroup("Books", "Categories", "Readers");
     var openReports = InGroup("Reports");
 
+    // Icon của mục menu, kèm chấm đỏ khi có việc chờ xử lý
+    void Icon(string icon, bool dot = false, string? tip = null)
+    {
+        <span class="nav-icon-wrap">
+            <i class="bi @icon"></i>
+            @if (dot)
+            {
+                <span class="nav-dot" title="@tip"></span>
+            }
+        </span>
+    }
+
     // Nút tiêu đề nhóm: icon + tên + mũi tên, bấm để xổ / thu danh sách bên dưới
-    void GroupToggle(string id, string icon, string title, bool open)
+    void GroupToggle(string id, string icon, string title, bool open, bool dot = false)
     {
         <button class="nav-group-toggle @(open ? "" : "collapsed")" type="button"
                 data-bs-toggle="collapse" data-bs-target="#@id" aria-expanded="@(open ? "true" : "false")" aria-controls="@id">
-            <i class="bi @icon"></i>
+            @{ Icon(icon, dot, "Có yêu cầu chờ xử lý"); }
             <span>@title</span>
             <i class="bi bi-chevron-down nav-caret"></i>
         </button>
@@ -44,7 +62,7 @@
         <i class="bi bi-speedometer2"></i> Dashboard
     </a>
 
-    @{ GroupToggle("nav-loans", "bi-arrow-left-right", "Mượn trả", openLoans); }
+    @{ GroupToggle("nav-loans", "bi-arrow-left-right", "Mượn trả", openLoans, hasPendingRenewal || hasPendingReservation); }
     <div class="collapse nav-group @(openLoans ? "show" : "")" id="nav-loans">
         <a class="nav-link @(onReturn ? "" : Active("Loans"))" asp-controller="Loans" asp-action="Create">
             <i class="bi bi-journal-plus"></i> Lập phiếu mượn
@@ -53,10 +71,10 @@
             <i class="bi bi-journal-arrow-down"></i> Nhận trả sách
         </a>
         <a class="nav-link @Active("Renewals")" asp-controller="Renewals" asp-action="Index">
-            <i class="bi bi-calendar-plus"></i> Gia hạn
+            @{ Icon("bi-calendar-plus", hasPendingRenewal, "Có yêu cầu gia hạn chờ duyệt"); } Gia hạn
         </a>
         <a class="nav-link @Active("Reservations")" asp-controller="Reservations" asp-action="Index">
-            <i class="bi bi-bookmark-star"></i> Đặt trước
+            @{ Icon("bi-bookmark-star", hasPendingReservation, "Có yêu cầu đặt trước chờ duyệt"); } Đặt trước
         </a>
         <a class="nav-link @(searchLoan ? "active" : "")" asp-controller="Search" asp-action="Index">
             <i class="bi bi-receipt"></i> Tra cứu phiếu mượn

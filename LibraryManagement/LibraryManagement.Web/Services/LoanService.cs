@@ -711,6 +711,11 @@ public class LoanService
         return list.OrderBy(x => x.PendingRequestedAt).ToList();
     }
 
+    // Kiểm tra còn yêu cầu gia hạn chờ duyệt.
+    // Chấm đỏ ở mục "Gia hạn" trên menu Thủ thư.
+    public Task<bool> HasPendingRenewalsAsync() =>
+        _db.Loans.Find(Builders<Loan>.Filter.ElemMatch(l => l.RenewalRequests, r => r.Status == RenewalStatus.Pending)).AnyAsync();
+
     // Tìm phiếu cần gia hạn tại quầy.
     // UC09 bước 1a: Thủ thư nhập mã phiếu để gia hạn tại quầy.
     public async Task<ServiceResult<RenewalVM>> GetCounterRenewalAsync(string loanCode)

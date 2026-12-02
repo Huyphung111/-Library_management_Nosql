@@ -35,6 +35,12 @@ public class MyReservationsController : Controller
             return Forbid();
 
         var list = await _reservations.GetMyReservationsAsync(readerId);
+
+        // Chấm đỏ ở menu: liệt kê các yêu cầu vừa cập nhật (có thể nằm ở trang khác) rồi đánh dấu đã xem
+        ViewBag.Updated = list.Where(r => r.IsNew).ToList();
+        if (list.Any(r => r.IsNew))
+            await _reservations.MarkSeenAsync(readerId);
+
         var items = PagerVM.Paginate(list, page, PageSize, out var pager,
             itemName: "yêu cầu đặt trước", icon: "bi-bookmark-x");
         ViewBag.Pager = pager;

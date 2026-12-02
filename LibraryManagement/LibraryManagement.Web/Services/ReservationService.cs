@@ -125,6 +125,9 @@ public class ReservationService
                 .Set(r => r.Status, newStatus)
                 .Set(r => r.Reason, reason);
             if (processedBy != null) update = update.Set(r => r.ProcessedBy, processedBy);
+            // Thủ thư hủy hoặc hết hạn giữ: báo chấm đỏ cho độc giả. Độc giả tự hủy (processedBy null, Cancelled) thì không.
+            if (processedBy != null || newStatus == ReservationStatus.Expired)
+                update = update.Set(r => r.ReaderUnread, true);
 
             var res = await _db.Reservations.UpdateOneAsync(s,
                 r => r.Id == reservationId && r.Status == ReservationStatus.Held,
@@ -202,9 +205,26 @@ public class ReservationService
             ReservedAt = r.ReservedAt,
             Status = r.Status,
             Reason = r.Reason,
-            HoldUntil = r.HoldUntil
+            HoldUntil = r.HoldUntil,
+            IsNew = r.ReaderUnread
         }).ToList();
     }
+
+    // Kiểm tra còn yêu cầu đặt trước chờ duyệt.
+    /// <summary>Còn yêu cầu đặt trước Chờ duyệt không (chấm đỏ ở mục "Đặt trước" trên menu Thủ thư).</summary>
+    public Task<bool> HasPendingAsync() =>
+        _db.Reservations.Find(r => r.Status == ReservationStatus.Pending).AnyAsync();
+
+    // Kiểm tra có yêu cầu vừa cập nhật mà độc giả chưa xem.
+    /// <summary>Có yêu cầu nào vừa đổi trạng thái mà độc giả chưa xem không (chấm đỏ ở menu "Đặt trước của tôi").</summary>
+    public Task<bool> HasUnreadAsync(string readerId) =>
+        _db.Reservations.Find(r => r.ReaderId == readerId && r.ReaderUnread).AnyAsync();
+
+    // Đánh dấu độc giả đã xem các cập nhật.
+    /// <summary>Độc giả đã mở trang "Đặt trước của tôi": tắt chấm đỏ cho mọi yêu cầu của họ.</summary>
+    public Task MarkSeenAsync(string readerId) =>
+        _db.Reservations.UpdateManyAsync(r => r.ReaderId == readerId && r.ReaderUnread,
+            Builders<Reservation>.Update.Set(r => r.ReaderUnread, false));
 
     /// <summary>
     /// Lấy thông tin sách để hiển thị màn hình xác nhận đặt trước (UC16 bước 3).
@@ -452,7 +472,8 @@ public class ReservationService
 
         var update = Builders<Reservation>.Update
             .Set(r => r.Status, ReservationStatus.Approved)
-            .Set(r => r.ProcessedBy, librarianId);
+            .Set(r => r.ProcessedBy, librarianId)
+            .Set(r => r.ReaderUnread, true);
 
         // Sửa (A, 24/11/2026) BUG-06: chỉ duyệt khi yêu cầu còn Chờ duyệt (độc giả có thể vừa tự hủy)
         var done = await _db.Reservations.UpdateOneAsync(r => r.Id == id && r.Status == ReservationStatus.Pending, update);
@@ -480,7 +501,8 @@ public class ReservationService
         var update = Builders<Reservation>.Update
             .Set(r => r.Status, ReservationStatus.Rejected)
             .Set(r => r.Reason, reason.Trim())
-            .Set(r => r.ProcessedBy, librarianId);
+            .Set(r => r.ProcessedBy, librarianId)
+            .Set(r => r.ReaderUnread, true);
 
         // Sửa (A, 24/11/2026) BUG-06: chỉ từ chối khi yêu cầu còn Chờ duyệt
         var done = await _db.Reservations.UpdateOneAsync(r => r.Id == id && r.Status == ReservationStatus.Pending, update);
@@ -515,7 +537,8 @@ public class ReservationService
         var update = Builders<Reservation>.Update
             .Set(r => r.Status, ReservationStatus.Cancelled)
             .Set(r => r.Reason, reason.Trim())
-            .Set(r => r.ProcessedBy, librarianId);
+            .Set(r => r.ProcessedBy, librarianId)
+            .Set(r => r.ReaderUnread, true);
 
         // Sửa (A, 24/11/2026) BUG-06: chỉ hủy khi yêu cầu còn Đã duyệt (có thể vừa được hoàn tất khi lập phiếu mượn)
         var done = await _db.Reservations.UpdateOneAsync(r => r.Id == id && r.Status == ReservationStatus.Approved, update);
