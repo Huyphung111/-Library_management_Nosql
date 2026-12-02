@@ -114,7 +114,7 @@ public class LoansController : Controller
     // Mở trang tìm phiếu để nhận trả sách.
     // UC08 bước 1–3
     [HttpGet]
-    public async Task<IActionResult> Return(string? keyword, int page = 1)
+    public async Task<IActionResult> Return(string? keyword, string? page = null)
     {
         ViewData["Title"] = "Nhận trả sách";
         var vm = await _loans.FindForReturnAsync(keyword);
@@ -122,7 +122,7 @@ public class LoansController : Controller
         // Mỗi phiếu là một khung cao (bảng sách + nút xác nhận) nên mỗi trang 5 phiếu
         vm.TotalCount = vm.Loans.Count;
         vm.Loans = PagerVM.Paginate(vm.Loans, page, ReturnPageSize, out var pager,
-            new() { ["keyword"] = keyword });
+            new() { ["keyword"] = keyword }, "phiếu đang mượn", "bi-journal-arrow-down");
         vm.Pager = pager;
         return View(vm);
     }

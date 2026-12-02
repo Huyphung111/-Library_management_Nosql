@@ -26,10 +26,10 @@ public class CategoriesController : Controller
     // Hiển thị danh sách thể loại (có phân trang).
     // GET: /Categories?page=2
     [HttpGet]
-    public async Task<IActionResult> Index(int page = 1)
+    public async Task<IActionResult> Index(string? page = null)
     {
         var list = await _categoryService.GetAllWithBookCountAsync();
-        var items = PagerVM.Paginate(list, page, PageSize, out var pager);
+        var items = PagerVM.Paginate(list, page, PageSize, out var pager, itemName: "thể loại", icon: "bi-tags");
         ViewBag.Pager = pager;
         return View(items);
     }

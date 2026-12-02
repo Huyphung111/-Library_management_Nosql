@@ -622,6 +622,19 @@ body {
   text-align: center;
   font-size: 0.88rem;
 }
+/* Khung "Trang X không có ... nào" khi nhập trang không tồn tại (cùng kiểu .pub-empty ở trang chủ) */
+.page-out-of-range {
+  background: #fff;
+  border: 1px dashed var(--lib-border);
+  border-radius: var(--lib-radius);
+  padding: 40px 20px;
+  text-align: center;
+  color: var(--lib-muted);
+}
+.page-out-of-range i { display: block; font-size: 2.4rem; color: #b0bac9; margin-bottom: 8px; }
+.page-out-of-range strong { color: var(--lib-text, #3a4556); }
+.page-out-of-range .hint { margin-top: 4px; font-size: 0.85rem; }
+
 .list-pager-jump input:focus { outline: none; border-color: var(--lib-primary); box-shadow: 0 0 0 3px rgba(30, 58, 95, 0.15); }
 
 .rules-hint { font-size: 0.82rem; color: var(--lib-muted); }

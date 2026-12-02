@@ -110,7 +110,7 @@
     </form>
 }
 
-@if (Model.Loans.Count > 0)
+@if (Model.Loans.Count > 0 || Model.Pager.IsOutOfRange)
 {
     <div class="mb-4">
         <partial name="_Pager" model="Model.Pager" />

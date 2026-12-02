@@ -23,10 +23,11 @@ public class MyLoansController : Controller
     // Hiển thị sách đang mượn.
     // UC14 bước 1–2: tab "Đang mượn"
     [HttpGet]
-    public async Task<IActionResult> Index(int page = 1)
+    public async Task<IActionResult> Index(string? page = null)
     {
         ViewData["Title"] = "Sách đang mượn";
-        var items = PagerVM.Paginate(await _loans.GetCurrentLoansAsync(ReaderId), page, PageSize, out var pager);
+        var items = PagerVM.Paginate(await _loans.GetCurrentLoansAsync(ReaderId), page, PageSize, out var pager,
+            itemName: "phiếu đang mượn", icon: "bi-journal");
         ViewBag.Pager = pager;
         return View(items);
     }
@@ -43,12 +44,13 @@ public class MyLoansController : Controller
     // Hiển thị lịch sử mượn.
     // UC14 bước 5–6: mục "Lịch sử mượn" ở menu (không nằm trong tab)
     [HttpGet]
-    public async Task<IActionResult> History(int page = 1)
+    public async Task<IActionResult> History(string? page = null)
     {
         ViewData["Title"] = "Lịch sử mượn";
         var all = await _loans.GetHistoryAsync(ReaderId);
         ViewBag.TotalFine = all.Sum(h => h.Fine);   // tổng tiền phạt của mọi trang, không chỉ trang đang xem
-        var items = PagerVM.Paginate(all, page, PageSize, out var pager);
+        var items = PagerVM.Paginate(all, page, PageSize, out var pager,
+            itemName: "lượt mượn", icon: "bi-clock-history");
         ViewBag.Pager = pager;
         return View(items);
     }

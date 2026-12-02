@@ -50,7 +50,12 @@
         }
     </div>
 
-    @if (Model.TotalLoans == 0)
+    @if (Model.Pager.IsOutOfRange)
+    {
+        @* Nhập số trang không tồn tại: báo "Trang X không có phiếu mượn nào" kèm thanh phân trang *@
+        <partial name="_Pager" model="Model.Pager" />
+    }
+    else if (Model.TotalLoans == 0)
     {
         <div class="empty-state py-5">
             <i class="bi bi-search text-muted" style="font-size: 2.5rem;"></i>

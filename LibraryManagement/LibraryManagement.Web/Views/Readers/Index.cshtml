@@ -24,7 +24,12 @@
         }
     </form>
 
-    @if (Model.Items.Count == 0)
+    @if (Model.Pager.IsOutOfRange)
+    {
+        @* Nhập số trang không tồn tại: báo "Trang X không có độc giả nào" kèm thanh phân trang *@
+        <partial name="_Pager" model="Model.Pager" />
+    }
+    else if (Model.Items.Count == 0)
     {
         <div class="empty-state">
             <i class="bi bi-people"></i>

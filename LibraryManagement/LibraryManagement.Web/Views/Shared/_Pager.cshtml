@@ -1,5 +1,7 @@
 @* Thanh phân trang dùng chung: « / số trang (đầu, cuối, ±2 quanh trang hiện tại, chỗ lược hiện …) / », ô nhập số trang.
-   Luôn hiện (kể cả khi chỉ có 1 trang) để các trang danh mục trông thống nhất. Chuyển trang vẫn giữ bộ lọc trong Model.Query. *@
+   Luôn hiện (kể cả khi chỉ có 1 trang) để các trang trông thống nhất. Chuyển trang vẫn giữ bộ lọc trong Model.Query.
+   Nhập trang không tồn tại (0, số âm, lớn hơn số trang): hiện khung "Trang X không có ... nào" giống trang chủ,
+   chữ và icon theo từng trang (Model.ItemName, Model.Icon), bên dưới vẫn có thanh phân trang để quay lại. *@
 @model LibraryManagement.Web.ViewModels.Shared.PagerVM
 @using Microsoft.AspNetCore.WebUtilities
 @{
@@ -8,49 +10,69 @@
         var query = Model.Query
             .Where(kv => !string.IsNullOrEmpty(kv.Value))
             .ToDictionary(kv => kv.Key, kv => kv.Value);
-        if (page > 1) query["page"] = page.ToString();
+        if (page != 1) query["page"] = page.ToString();
         return QueryHelpers.AddQueryString(Context.Request.PathBase + Context.Request.Path, query);
     }
+
+    // Đang ở trang không tồn tại: "Trước" về trang cuối (nếu vượt quá), "Sau" về trang 1 (nếu nhỏ hơn 1)
+    var prev = Model.Page > Model.TotalPages ? Model.TotalPages : Model.Page - 1;
+    var next = Model.Page < 1 ? 1 : Model.Page + 1;
 }
 
-@if (Model.TotalPages >= 1)
+@if (Model.IsOutOfRange)
 {
-    <nav class="list-pager" aria-label="Phân trang">
-        <div class="list-pager-buttons">
-            @if (Model.Page > 1)
+    <div class="page-out-of-range">
+        <i class="bi @Model.Icon"></i>
+        <strong>Trang @Model.PageText không có @Model.ItemName nào.</strong>
+        <div class="hint">
+            @if (Model.TotalPages == 1)
             {
-                <a class="list-pager-btn" href="@PageUrl(Model.Page - 1)" aria-label="Trang trước">&laquo;</a>
+                @:Hiện chỉ có 1 trang, vui lòng quay về trang 1.
             }
-            @{ var last = 0; }
-            @for (var p = 1; p <= Model.TotalPages; p++)
+            else
             {
-                if (p != 1 && p != Model.TotalPages && Math.Abs(p - Model.Page) > 2) { continue; }
-                if (p - last > 1)
-                {
-                    <span class="list-pager-gap">…</span>
-                }
-                if (p == Model.Page)
-                {
-                    <span class="list-pager-btn active" aria-current="page">@p</span>
-                }
-                else
-                {
-                    <a class="list-pager-btn" href="@PageUrl(p)" aria-label="Trang @p">@p</a>
-                }
-                last = p;
-            }
-            @if (Model.Page < Model.TotalPages)
-            {
-                <a class="list-pager-btn" href="@PageUrl(Model.Page + 1)" aria-label="Trang sau">&raquo;</a>
+                @:Hiện có @Model.TotalPages trang, vui lòng chọn trang từ 1 đến @Model.TotalPages.
             }
         </div>
-        <form method="get" class="list-pager-jump">
-            @foreach (var kv in Model.Query.Where(kv => !string.IsNullOrEmpty(kv.Value)))
-            {
-                <input type="hidden" name="@kv.Key" value="@kv.Value" />
-            }
-            <input type="number" name="page" min="1" max="@Model.TotalPages" step="1" value="@Model.Page"
-                   aria-label="Nhập số trang rồi nhấn Enter" title="Nhập số trang rồi nhấn Enter" />
-        </form>
-    </nav>
+    </div>
 }
+
+<nav class="list-pager" aria-label="Phân trang">
+    <div class="list-pager-buttons">
+        @if (prev >= 1)
+        {
+            <a class="list-pager-btn" href="@PageUrl(prev)" aria-label="Trang trước">&laquo;</a>
+        }
+        @{ var last = 0; }
+        @for (var p = 1; p <= Model.TotalPages; p++)
+        {
+            if (p != 1 && p != Model.TotalPages && Math.Abs(p - Model.Page) > 2) { continue; }
+            if (p - last > 1)
+            {
+                <span class="list-pager-gap">…</span>
+            }
+            if (p == Model.Page)
+            {
+                <span class="list-pager-btn active" aria-current="page">@p</span>
+            }
+            else
+            {
+                <a class="list-pager-btn" href="@PageUrl(p)" aria-label="Trang @p">@p</a>
+            }
+            last = p;
+        }
+        @if (next <= Model.TotalPages)
+        {
+            <a class="list-pager-btn" href="@PageUrl(next)" aria-label="Trang sau">&raquo;</a>
+        }
+    </div>
+    @* novalidate: gõ số trang sai vẫn gửi đi được để hiện thông báo, không bị trình duyệt chặn *@
+    <form method="get" class="list-pager-jump" novalidate>
+        @foreach (var kv in Model.Query.Where(kv => !string.IsNullOrEmpty(kv.Value)))
+        {
+            <input type="hidden" name="@kv.Key" value="@kv.Value" />
+        }
+        <input type="number" name="page" step="1" placeholder="Trang" value="@(Model.IsOutOfRange ? "" : Model.Page.ToString())"
+               aria-label="Nhập số trang rồi nhấn Enter" title="Nhập số trang rồi nhấn Enter" />
+    </form>
+</nav>

@@ -10,7 +10,12 @@
 }
 
 <div class="content-card">
-    @if (Model.Count == 0)
+    @if ((ViewBag.Pager as LibraryManagement.Web.ViewModels.Shared.PagerVM)?.IsOutOfRange == true)
+    {
+        @* Nhập số trang không tồn tại: báo "Trang X không có ... nào" kèm thanh phân trang để quay lại *@
+        <partial name="_Pager" model="ViewBag.Pager" />
+    }
+    else if (Model.Count == 0)
     {
         <div class="empty-state">
             <i class="bi bi-tags"></i>

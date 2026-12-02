@@ -28,7 +28,7 @@ public class ReadersController : Controller
     // Hiển thị danh sách độc giả (có phân trang).
     // UC06 bước 2: Hiển thị danh sách độc giả theo từ khóa và trạng thái thẻ.
     [HttpGet]
-    public async Task<IActionResult> Index(string? keyword, string? status, int page = 1)
+    public async Task<IActionResult> Index(string? keyword, string? status, string? page = null)
     {
         ViewData["Title"] = "Quản lý độc giả";
         var all = await _readers.GetListAsync(keyword, status);
@@ -38,7 +38,7 @@ public class ReadersController : Controller
             Status = status,
             TotalCount = all.Count,
             Items = PagerVM.Paginate(all, page, PageSize, out var pager,
-                new() { ["keyword"] = keyword, ["status"] = status })
+                new() { ["keyword"] = keyword, ["status"] = status }, "độc giả", "bi-people")
         };
         vm.Pager = pager;
         return View(vm);

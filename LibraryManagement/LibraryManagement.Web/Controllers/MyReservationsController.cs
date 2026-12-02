@@ -27,7 +27,7 @@ public class MyReservationsController : Controller
     /// Trang "Đặt trước của tôi": xem danh sách các sách mình đã đăng ký đặt trước.
     /// </summary>
     [HttpGet]
-    public async Task<IActionResult> Index(int page = 1)
+    public async Task<IActionResult> Index(string? page = null)
     {
         ViewData["Title"] = "Đặt trước của tôi";
         var readerId = User.FindFirstValue("ReaderId");
@@ -35,7 +35,8 @@ public class MyReservationsController : Controller
             return Forbid();
 
         var list = await _reservations.GetMyReservationsAsync(readerId);
-        var items = PagerVM.Paginate(list, page, PageSize, out var pager);
+        var items = PagerVM.Paginate(list, page, PageSize, out var pager,
+            itemName: "yêu cầu đặt trước", icon: "bi-bookmark-x");
         ViewBag.Pager = pager;
         ViewBag.FirstIndex = (pager.Page - 1) * PageSize;
         return View(items);

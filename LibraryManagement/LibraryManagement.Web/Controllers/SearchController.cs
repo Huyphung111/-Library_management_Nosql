@@ -29,7 +29,7 @@ public class SearchController : Controller
     /// SearchService vẫn giữ SearchBooksAsync / SearchReadersAsync.
     /// </summary>
     [HttpGet]
-    public async Task<IActionResult> Index(SearchFilterVM filter, int page = 1)
+    public async Task<IActionResult> Index(SearchFilterVM filter, string? page = null)
     {
         filter.Type = "loan";
         ViewData["Title"] = "Tra cứu phiếu mượn";
@@ -53,7 +53,7 @@ public class SearchController : Controller
             ["loanStatus"] = filter.LoanStatus,
             ["fromDate"] = filter.FromDate?.ToString("yyyy-MM-dd"),
             ["toDate"] = filter.ToDate?.ToString("yyyy-MM-dd")
-        });
+        }, "phiếu mượn", "bi-receipt");
         vm.Pager = pager;
         vm.FirstIndex = (pager.Page - 1) * PageSize;
 

@@ -29,7 +29,7 @@ public class BooksController : Controller
     // Hiển thị danh sách sách (có phân trang).
     // GET: /Books?search=...&categoryId=...&page=2
     [HttpGet]
-    public async Task<IActionResult> Index(string? search, string? categoryId, int page = 1)
+    public async Task<IActionResult> Index(string? search, string? categoryId, string? page = null)
     {
         ViewBag.Search = search;
         ViewBag.CategoryId = categoryId;
@@ -45,7 +45,7 @@ public class BooksController : Controller
         var list = await _bookService.GetAllAsync(search, categoryId);
 
         var items = PagerVM.Paginate(list, page, PageSize, out var pager,
-            new() { ["search"] = search, ["categoryId"] = categoryId });
+            new() { ["search"] = search, ["categoryId"] = categoryId }, "sách", "bi-journal-x");
         ViewBag.Pager = pager;
         return View(items);
     }

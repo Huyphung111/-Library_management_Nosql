@@ -28,13 +28,13 @@ public class MyFavoritesController : Controller
     // Hiển thị sách yêu thích (có phân trang).
     // GET: /MyFavorites?page=2
     [HttpGet]
-    public async Task<IActionResult> Index(int page = 1)
+    public async Task<IActionResult> Index(string? page = null)
     {
         if (string.IsNullOrEmpty(ReaderId)) return Forbid();
         ViewData["Title"] = "Sách yêu thích";
         var all = await _favorites.GetListAsync(ReaderId);
         ViewBag.TotalCount = all.Count;
-        var items = PagerVM.Paginate(all, page, PageSize, out var pager);
+        var items = PagerVM.Paginate(all, page, PageSize, out var pager, itemName: "sách yêu thích", icon: "bi-heart");
         ViewBag.Pager = pager;
         return View(items);
     }
